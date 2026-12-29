@@ -139,19 +139,12 @@ decode_records(decoder_t *d)
 	} while (!finished);
 }
 
-int
-qwz_decode(const void *input, size_t size, qwz_buffer_t *output)
+static int
+decode(const void *input, size_t size, qwz_buffer_t *output)
 {
 	decoder_t *d;
 	qwz_codec_t *codec;
 	int status;
-
-	if (!output) {
-		return QWZ_ERR_ARGUMENT;
-	}
-
-	output->data = NULL;
-	output->size = 0;
 
 	if (!input) {
 		return QWZ_ERR_ARGUMENT;
@@ -167,6 +160,8 @@ qwz_decode(const void *input, size_t size, qwz_buffer_t *output)
 	}
 
 	codec = &d->state.codec;
+	codec->discard_output = output == NULL;
+
 	if (setjmp(codec->abort) == 0) {
 		qwz_start_decoder(d, input, size);
 		decode_records(d);
@@ -176,4 +171,38 @@ qwz_decode(const void *input, size_t size, qwz_buffer_t *output)
 	free(d);
 
 	return status;
+}
+
+/* The same build must be able to decode any QWZ it produces.
+ *
+ * The output limit applies to the QWZ when encoding and to the QWD when
+ * decoding. For example, a 314,072,889-byte recording compressed to
+ * 13,505,468 bytes. The default 256 MiB limit allowed the encoder to
+ * write the QWZ but prevented the decoder from restoring the full QWD.
+ *
+ * Even if the original QWD fits, the reconstructed QWD can be larger.
+ * For each secondary player in a compressed packet, the decoder sets
+ * PF_MSEC and writes a timing byte. Each player update that originally
+ * omitted this field adds an extra byte to the decoded QWD.
+ *
+ * A full decode checks the actual packet and demo sizes. During
+ * verification, the decoder keeps a running total of decoded bytes
+ * without allocating a buffer for the entire QWD. */
+int
+qwz_verify(const qwz_buffer_t *input)
+{
+	return decode(input->data, input->size, NULL);
+}
+
+int
+qwz_decode(const void *input, size_t size, qwz_buffer_t *output)
+{
+	if (!output) {
+		return QWZ_ERR_ARGUMENT;
+	}
+
+	output->data = NULL;
+	output->size = 0;
+
+	return decode(input, size, output);
 }

@@ -288,6 +288,10 @@ qwz_encode(const void *input, size_t size, qwz_buffer_t *output)
 		return QWZ_ERR_ARGUMENT;
 	}
 
+	if (size > QWZ_OUTPUT_LIMIT) {
+		return QWZ_ERR_OUTPUT_LIMIT;
+	}
+
 	e = calloc(1, sizeof(*e));
 	if (!e) {
 		return QWZ_ERR_MEMORY;
@@ -302,6 +306,7 @@ qwz_encode(const void *input, size_t size, qwz_buffer_t *output)
 		qwz_start_encoder(e);
 		encode_records(e);
 		qwz_finish_encoder(e);
+		codec->error = qwz_verify(&codec->output);
 	}
 
 	status = qwz_finish_output(codec, output);

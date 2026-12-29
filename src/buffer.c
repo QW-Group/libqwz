@@ -1,19 +1,7 @@
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "codec.h"
-
-/* Manual builds use the same default as CMake. */
-#ifndef QWZ_OUTPUT_LIMIT_MIB
-#define QWZ_OUTPUT_LIMIT_MIB 256
-#endif
-
-#if QWZ_OUTPUT_LIMIT_MIB < 1 || QWZ_OUTPUT_LIMIT_MIB > SIZE_MAX / 1048576
-#error "QWZ_OUTPUT_LIMIT_MIB must fit in size_t after conversion to bytes"
-#endif
-
-#define QWZ_OUTPUT_LIMIT ((size_t)QWZ_OUTPUT_LIMIT_MIB * 1024 * 1024)
 
 void
 qwz_free(qwz_buffer_t *buffer)
@@ -70,15 +58,18 @@ qwz_append(qwz_codec_t *codec, const void *data, size_t size)
 		qwz_fail(codec, QWZ_ERR_OUTPUT_LIMIT);
 	}
 
-	reserve(codec, out->size + size);
-	memcpy(out->data + out->size, data, size);
+	if (!codec->discard_output) {
+		reserve(codec, out->size + size);
+		memcpy(out->data + out->size, data, size);
+	}
+
 	out->size += size;
 }
 
 int
 qwz_finish_output(qwz_codec_t *codec, qwz_buffer_t *output)
 {
-	if (codec->error) {
+	if (codec->error || !output) {
 		qwz_free(&codec->output);
 		return codec->error;
 	}

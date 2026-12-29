@@ -14,7 +14,7 @@ cmake --build build
 ```
 
 By default, the maximum size of a decoded QWD or an encoded QWZ is 256 MiB.
-This setting only limits the output. To change it, pass a positive whole
+The same limit applies to the input QWD. To change it, pass a positive whole
 number of MiB to CMake, for example `-DQWZ_OUTPUT_LIMIT_MIB=64`.
 
 ## Usage
