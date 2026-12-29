@@ -57,7 +57,27 @@ add_library(qwz STATIC
     src/encoder/players.c
     src/encoder/entities.c
 )
+add_library(libqwz::qwz ALIAS qwz)
+
 if(UNIX)
     target_link_libraries(qwz PRIVATE m)
 endif()
-target_include_directories(qwz PUBLIC include PRIVATE src)
+
+target_include_directories(qwz
+    PUBLIC "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
+    PRIVATE src
+)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    include(GNUInstallDirs)
+
+    install(TARGETS qwz EXPORT qwz-targets
+        INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+    )
+    install(FILES include/qwz.h TYPE INCLUDE)
+    install(EXPORT qwz-targets
+        NAMESPACE libqwz::
+        FILE libqwz-config.cmake
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/libqwz"
+    )
+endif()
